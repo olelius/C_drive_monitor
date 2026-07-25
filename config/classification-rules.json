@@ -28,9 +28,19 @@
   "personal_data_prefixes": [
     "C:\\Users"
   ],
-  "junction_candidate_prefixes": [],
+  "junction_candidate_paths": [],
+  "junction_appdata_roots": [
+    "\\AppData\\Local",
+    "\\AppData\\Roaming"
+  ],
+  "junction_candidate_depth_below_appdata_root": 1,
+  "junction_min_size_bytes": 536870912,
   "junction_blocked_tokens": [
-    "\\AppData",
+    "\\AppData\\Local\\Packages",
+    "\\AppData\\Local\\Microsoft",
+    "\\AppData\\Local\\Programs",
+    "\\AppData\\Local\\Temp",
+    "\\AppData\\Roaming\\Microsoft",
     "\\Program Files",
     "\\Windows",
     "\\System Volume Information"
