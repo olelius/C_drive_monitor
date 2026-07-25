@@ -1,0 +1,17 @@
+{
+  "scan_root": "C:\\",
+  "database_path": "data\\monitor.db",
+  "state_path": "data\\state.json",
+  "reports_dir": "reports",
+  "exports_dir": "exports",
+  "logs_dir": "logs",
+  "work_dir": "work",
+  "backups_dir": "data\\backups",
+  "classification_rules_path": "config\\classification-rules.json",
+  "full_scan_weekday": 6,
+  "top_growth_count": 20,
+  "top_decrease_count": 10,
+  "max_backup_count": 7,
+  "max_access_errors_in_report": 50,
+  "max_incremental_records": 500000
+}
