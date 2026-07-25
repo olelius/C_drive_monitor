@@ -21,6 +21,31 @@ class Classifier:
     def _normalized(path: str) -> str:
         return path.replace("/", "\\").casefold()
 
+    def _is_appdata_junction_candidate(
+        self, normalized: str, change: Change
+    ) -> bool:
+        """判断具体 Local/Roaming 子目录是否达到候选门槛。"""
+
+        if not change.is_directory:
+            return False
+        minimum_size = int(self.rules.get("junction_min_size_bytes", 0))
+        if change.new_size < minimum_size:
+            return False
+        candidate_depth = int(
+            self.rules.get("junction_candidate_depth_below_appdata_root", 1)
+        )
+        for raw_root in self.rules.get("junction_appdata_roots", []):
+            root = self._normalized(str(raw_root))
+            marker = root + "\\"
+            marker_index = normalized.find(marker)
+            if marker_index < 0:
+                continue
+            relative = normalized[marker_index + len(marker) :]
+            parts = [part for part in relative.split("\\") if part]
+            if len(parts) == candidate_depth:
+                return True
+        return False
+
     def classify(self, change: Change) -> Finding:
         """对单个正增长生成保守结论。"""
 
@@ -75,9 +100,12 @@ class Classifier:
                 evidence="路径名称符合临时、缓存、日志或崩溃转储特征。",
             )
 
-        junction_prefixes = [
+        junction_paths = [
             self._normalized(str(item))
-            for item in self.rules.get("junction_candidate_prefixes", [])
+            for item in (
+                self.rules.get("junction_candidate_paths", [])
+                or self.rules.get("junction_candidate_prefixes", [])
+            )
         ]
         blocked_tokens = [
             str(item).casefold()
@@ -85,16 +113,25 @@ class Classifier:
         ]
         if (
             change.is_directory
-            and any(normalized.startswith(prefix) for prefix in junction_prefixes)
+            and (
+                normalized in junction_paths
+                or self._is_appdata_junction_candidate(normalized, change)
+            )
             and not any(token in normalized for token in blocked_tokens)
         ):
             return Finding(
                 path=path,
                 delta_bytes=change.delta_bytes,
                 category="junction_candidate",
-                recommendation="先验证没有官方迁移方法，再制定权限保留、验证和回滚方案。",
+                recommendation=(
+                    "仅评估这个具体应用子目录；先验证没有官方迁移方法、"
+                    "应用和后台服务可完全退出，再制定权限保留、验证和回滚方案。"
+                ),
                 risk_level="high",
-                evidence="路径命中人工批准的 Junction 候选规则；尚未验证运行时行为。",
+                evidence=(
+                    "目录是 Local/Roaming 下的应用边界或人工指定的精确路径，"
+                    "且达到大小门槛；尚未验证所属软件、占用状态和升级行为。"
+                ),
             )
 
         personal_prefixes = [
