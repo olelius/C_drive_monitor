@@ -1,0 +1,38 @@
+{
+  "system_managed_prefixes": [
+    "C:\\Windows",
+    "C:\\Program Files",
+    "C:\\Program Files (x86)",
+    "C:\\System Volume Information",
+    "C:\\$Recycle.Bin"
+  ],
+  "blocked_names": [
+    "pagefile.sys",
+    "hiberfil.sys",
+    "swapfile.sys"
+  ],
+  "cleanup_path_tokens": [
+    "\\Temp\\",
+    "\\Cache\\",
+    "\\Caches\\",
+    "\\Logs\\",
+    "\\CrashDumps\\"
+  ],
+  "configure_relocation_tokens": [
+    "\\.cache\\",
+    "\\.gradle\\",
+    "\\.nuget\\packages\\",
+    "\\pip\\cache\\",
+    "\\npm-cache\\"
+  ],
+  "personal_data_prefixes": [
+    "C:\\Users"
+  ],
+  "junction_candidate_prefixes": [],
+  "junction_blocked_tokens": [
+    "\\AppData",
+    "\\Program Files",
+    "\\Windows",
+    "\\System Volume Information"
+  ]
+}
