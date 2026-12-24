@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import logging
 import os
 import re
 import struct
@@ -405,12 +406,21 @@ def pid_is_running(pid: int) -> bool:
 
 
 def lower_process_priority() -> None:
-    """尽力把扫描进程设为 BELOW_NORMAL，不影响失败语义。"""
+    """尽力调低扫描进程优先级；失败仅告警，不阻止后续采集。"""
 
     if os.name != "nt":
         return
     below_normal_priority_class = 0x00004000
-    kernel32 = _kernel32()
-    kernel32.SetPriorityClass(
-        kernel32.GetCurrentProcess(), below_normal_priority_class
-    )
+    try:
+        kernel32 = _kernel32()
+        # 当前进程伪句柄为指针宽度的 -1，不能用 ctypes 默认的 32 位 int 传递。
+        get_current_process = kernel32.GetCurrentProcess
+        get_current_process.argtypes = []
+        get_current_process.restype = wintypes.HANDLE
+        set_priority = kernel32.SetPriorityClass
+        set_priority.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        set_priority.restype = wintypes.BOOL
+        if not set_priority(get_current_process(), below_normal_priority_class):
+            raise ctypes.WinError(ctypes.get_last_error())
+    except OSError as exc:
+        logging.getLogger(__name__).warning("无法降低进程优先级，继续采集：%s", exc)

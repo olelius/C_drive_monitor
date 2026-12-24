@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -37,9 +38,18 @@ def main() -> int:
     try:
         config = load_config(args.config)
         config.ensure_runtime_directories()
+        # 仅影响本次采集进程及其子进程，避免 SQLite 等使用 C 盘的默认临时目录。
+        for name in ("TMP", "TEMP", "TMPDIR"):
+            os.environ[name] = str(config.work_dir)
         logger = configure_logging(config.logs_dir)
+    except Exception as exc:
+        print(f"CDriveMonitor 失败：{exc}", file=sys.stderr)
+        return 1
+
+    try:
         lower_process_priority()
         with RunLock(config.lock_path):
+            logger.info("已取得运行锁，准备检查并备份数据库。")
             context = MonitorRunner(config, logger).run(args.force_full)
         print(
             f"CDriveMonitor 完成：{context.scan_type}, "
@@ -47,10 +57,10 @@ def main() -> int:
         )
         return 0
     except AlreadyRunningError as exc:
-        print(str(exc), file=sys.stderr)
+        logger.warning("%s", exc)
         return 3
     except Exception as exc:
-        print(f"CDriveMonitor 失败：{exc}", file=sys.stderr)
+        logger.exception("CDriveMonitor 失败：%s", exc)
         return 1
 
 
